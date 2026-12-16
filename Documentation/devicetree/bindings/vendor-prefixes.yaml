@@ -734,6 +734,8 @@ patternProperties:
     description: Shenzhen Hechuang Intelligent Co.
   "^hideep,.*":
     description: HiDeep Inc.
+  "^higole,.*":
+    description: Higole
   "^himax,.*":
     description: Himax Technologies, Inc.
   "^hinlink,.*":
