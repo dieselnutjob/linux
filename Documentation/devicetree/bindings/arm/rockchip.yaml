@@ -770,6 +770,11 @@ properties:
           - const: hardkernel,odroid-m2
           - const: rockchip,rk3588s
 
+      - description: Higole F8R
+        items:
+          - const: higole,f8r
+          - const: rockchip,rk3566
+
       - description: HINLINK H28K
         items:
           - const: hinlink,h28k
