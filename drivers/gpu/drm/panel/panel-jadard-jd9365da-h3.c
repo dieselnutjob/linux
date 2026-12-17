@@ -3188,6 +3188,50 @@ static const struct jadard_panel_desc dcltek_dt300250_desc = {
 	.init = dcltek_dt300250_init_cmds,
 };
 
+static int higole_f8r_panel_init(struct jadard *jadard)
+{
+	struct mipi_dsi_multi_context dsi_ctx = { .dsi = jadard->dsi };
+
+	/*
+	 * The panel is configured by OTP; the vendor BSP only woke it up,
+	 * sending both commands as DCS short writes with a (zero) parameter.
+	 */
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, MIPI_DCS_EXIT_SLEEP_MODE, 0x00);
+	mipi_dsi_msleep(&dsi_ctx, 120);
+	mipi_dsi_dcs_write_seq_multi(&dsi_ctx, MIPI_DCS_SET_DISPLAY_ON, 0x00);
+	mipi_dsi_msleep(&dsi_ctx, 20);
+
+	return dsi_ctx.accum_err;
+}
+
+static const struct jadard_panel_desc higole_f8r_panel_desc = {
+	.mode_4ln = &(const struct drm_display_mode) {
+		.clock		= 78000,
+		.hdisplay	= 800,
+		.hsync_start	= 800 + 80,
+		.hsync_end	= 800 + 80 + 20,
+		.htotal		= 800 + 80 + 20 + 80,
+		.vdisplay	= 1280,
+		.vsync_start	= 1280 + 16,
+		.vsync_end	= 1280 + 16 + 8,
+		.vtotal		= 1280 + 16 + 8 + 22,
+		.width_mm	= 108,
+		.height_mm	= 172,
+		/* The vendor BSP uses active-low syncs. */
+		.flags		= DRM_MODE_FLAG_NHSYNC | DRM_MODE_FLAG_NVSYNC,
+		.type		= DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED,
+	},
+	.lanes = 4,
+	.format = MIPI_DSI_FMT_RGB888,
+	.init = higole_f8r_panel_init,
+	.init_in_enable = true,
+	.vcioo_to_lp11_delay_ms = 20,
+	.display_off_to_enter_sleep_delay_ms = 20,
+	.enter_sleep_to_reset_down_delay_ms = 120,
+	.mode_flags = MIPI_DSI_MODE_VIDEO | MIPI_DSI_MODE_VIDEO_BURST |
+		      MIPI_DSI_MODE_LPM | MIPI_DSI_MODE_NO_EOT_PACKET,
+};
+
 static int jadard_dsi_probe(struct mipi_dsi_device *dsi)
 {
 	struct device *dev = &dsi->dev;
@@ -3297,6 +3341,10 @@ static const struct of_device_id jadard_of_match[] = {
 	{
 		.compatible = "dcltek,dt300250",
 		.data = &dcltek_dt300250_desc
+	},
+	{
+		.compatible = "higole,f8r-panel",
+		.data = &higole_f8r_panel_desc
 	},
 	{
 		.compatible = "kingdisplay,kd101ne3-40ti",
