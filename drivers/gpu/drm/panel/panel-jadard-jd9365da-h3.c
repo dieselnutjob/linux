@@ -32,6 +32,11 @@ struct jadard_panel_desc {
 	enum mipi_dsi_pixel_format format;
 	int (*init)(struct jadard *jadard);
 	bool lp11_before_reset;
+	/*
+	 * Some panels ignore commands sent before the host has started
+	 * sending video: send the init sequence from enable() instead.
+	 */
+	bool init_in_enable;
 	bool reset_before_power_off_vcioo;
 	unsigned int vcioo_to_lp11_delay_ms;
 	unsigned int lp11_to_reset_delay_ms;
@@ -127,11 +132,20 @@ static int jadard_prepare(struct drm_panel *panel)
 	gpiod_set_value_cansleep(jadard->reset, 0);
 	msleep(130);
 
-	ret = jadard->desc->init(jadard);
-	if (ret)
-		return ret;
+	if (jadard->desc->init_in_enable)
+		return 0;
 
-	return 0;
+	return jadard->desc->init(jadard);
+}
+
+static int jadard_enable(struct drm_panel *panel)
+{
+	struct jadard *jadard = panel_to_jadard(panel);
+
+	if (!jadard->desc->init_in_enable)
+		return 0;
+
+	return jadard->desc->init(jadard);
 }
 
 static int jadard_unprepare(struct drm_panel *panel)
@@ -175,6 +189,7 @@ static const struct drm_panel_funcs jadard_funcs = {
 	.disable = jadard_disable,
 	.unprepare = jadard_unprepare,
 	.prepare = jadard_prepare,
+	.enable = jadard_enable,
 	.get_modes = jadard_get_modes,
 	.get_orientation = jadard_panel_get_orientation,
 };
